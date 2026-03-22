@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kankan Dashboard - 任务管理面板</title>
+  <link rel="stylesheet" href="style.css?v=14">
+  <style>
+    .auth-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .logout-btn {
+      background: rgba(255,255,255,0.2);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.3);
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.3s;
+    }
+    .logout-btn:hover {
+      background: rgba(255,255,255,0.3);
+    }
+    .login-required {
+      display: none;
+    }
+    .idea-limit-warning {
+      background: rgba(255, 193, 7, 0.2);
+      border: 1px solid rgba(255, 193, 7, 0.5);
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-bottom: 15px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .top-actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container login-required" id="mainContent">
+    <div class="auth-header">
+      <header style="margin: 0;">
+        <h1 style="font-size: 1.8rem; margin: 0;">📋 Kankan Dashboard</h1>
+        <p class="subtitle" style="margin: 5px 0 0 0; font-size: 0.9rem;">任务协作管理面板</p>
+      </header>
+      <button class="logout-btn" onclick="logout()">🚪 退出登录</button>
+    </div>
+
+    <!-- 统计卡片 -->
+    <div class="stats">
+      <div class="stat-card idea">
+        <div class="stat-value" id="stat-ideas">0</div>
+        <div class="stat-label">💡 Idea</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-label">总任务</div>
+      </div>
+      <div class="stat-card todo">
+        <div class="stat-value" id="stat-todo">0</div>
+        <div class="stat-label">待办</div>
+      </div>
+      <div class="stat-card in-progress">
+        <div class="stat-value" id="stat-inprogress">0</div>
+        <div class="stat-label">进行中</div>
+      </div>
+      <div class="stat-card done">
+        <div class="stat-value" id="stat-done">0</div>
+        <div class="stat-label">已完成</div>
+      </div>
+    </div>
+
+    <!-- 顶部操作按钮 -->
+    <div class="top-actions">
+      <button class="btn btn-add-task" onclick="openAddTaskModal()">➕ 添加任务</button>
+      <button class="btn btn-add-idea" onclick="openAddIdeaModal()">💡 添加 Idea</button>
+    </div>
+
+    <!-- 任务看板 -->
+    <div class="kanban-board-full">
+      <div class="kanban-column" data-status="idea">
+        <div class="column-header idea-header">
+          <h3>💡 Idea</h3>
+          <span class="task-count" id="count-ideas">0</span>
+        </div>
+        <div class="task-list" id="list-ideas"></div>
+      </div>
+
+      <div class="kanban-column" data-status="todo">
+        <div class="column-header todo-header">
+          <h3>📝 待办</h3>
+          <span class="task-count" id="count-todo">0</span>
+        </div>
+        <div class="task-list" id="list-todo"></div>
+      </div>
+
+      <div class="kanban-column" data-status="in-progress">
+        <div class="column-header in-progress-header">
+          <h3>🔄 进行中</h3>
+          <span class="task-count" id="count-inprogress">0</span>
+        </div>
+        <div class="task-list" id="list-inprogress"></div>
+      </div>
+
+      <div class="kanban-column" data-status="done">
+        <div class="column-header done-header">
+          <h3>✅ 已完成</h3>
+          <span class="task-count" id="count-done">0</span>
+        </div>
+        <div class="task-list" id="list-done"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 任务详情模态框 -->
+  <div class="modal" id="taskModal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal()">&times;</span>
+      <h2 id="modalTitle">任务详情</h2>
+      <div class="modal-body">
+        <input type="hidden" id="modalTaskId">
+        <input type="hidden" id="modalTaskType">
+        <div class="form-group">
+          <label>标题</label>
+          <input type="text" id="modalTitleInput" class="form-input">
+        </div>
+        <div class="form-group">
+          <label>类型</label>
+          <select id="modalType" class="form-input">
+            <option value="task">📋 任务</option>
+            <option value="idea">💡 Idea</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>状态</label>
+          <select id="modalStatus" class="form-input">
+            <option value="idea">💡 Idea</option>
+            <option value="todo">📝 待办</option>
+            <option value="in-progress">🔄 进行中</option>
+            <option value="done">✅ 已完成</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>优先级</label>
+          <select id="modalPriority" class="form-input">
+            <option value="high">🔴 高</option>
+            <option value="medium">🟡 中</option>
+            <option value="low">🟢 低</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>负责人</label>
+          <input type="text" id="modalAssignee" class="form-input">
+        </div>
+        <div class="form-group">
+          <label>截止日期</label>
+          <input type="date" id="modalDueDate" class="form-input">
+        </div>
+        <div class="form-group">
+          <label>描述</label>
+          <textarea id="modalDescription" class="form-input textarea"></textarea>
+        </div>
+        <div class="form-group">
+          <label>📝 任务结果 / 完成总结</label>
+          <div style="display: flex; gap: 10px; align-items: flex-start;">
+            <textarea id="modalResult" class="form-input textarea" style="min-height: 120px; background: #f0fdf4; border-color: #86efac; flex: 1;" placeholder="任务完成后，在这里填写结果总结。如果内容较多，请提炼关键成果..."></textarea>
+            <button class="btn btn-view-result" onclick="viewResult()" style="margin-top: 0; white-space: nowrap;" title="点击查看完整结果">👁️ 查看结果</button>
+          </div>
+          <small style="color: #666; font-size: 0.85rem; margin-top: 5px; display: block;">💡 提示：任务完成后记得填写结果，方便后续回顾和追踪</small>
+        </div>
+        <!-- 附件下载区域 -->
+        <div id="modalAttachments" style="display: none;"></div>
+        <div class="modal-actions" style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; gap: 10px;">
+            <button class="btn btn-view-updates" onclick="openUpdateModal()" style="margin-top: 0;" title="查看进度更新和反馈">📝 进度更新</button>
+            <button class="btn btn-download-report" onclick="downloadReport()" style="margin-top: 0;" title="下载任务报告">📥 下载报告</button>
+          </div>
+          <div style="display: flex; gap: 10px;">
+            <button class="btn btn-danger" onclick="deleteTask()">删除</button>
+            <button class="btn btn-primary" onclick="saveTask()">保存修改</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 添加任务模态框 -->
+  <div class="modal" id="addTaskModal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeAddTaskModal()">&times;</span>
+      <h2>➕ 添加新任务</h2>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>任务标题 *</label>
+          <input type="text" id="newTaskTitle" class="form-input" placeholder="请输入任务标题">
+        </div>
+        <div class="form-group">
+          <label>优先级</label>
+          <select id="newTaskPriority" class="form-input">
+            <option value="high">🔴 高优先级</option>
+            <option value="medium" selected>🟡 中优先级</option>
+            <option value="low">🟢 低优先级</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>负责人</label>
+          <input type="text" id="newTaskAssignee" class="form-input" placeholder="请输入负责人">
+        </div>
+        <div class="form-group">
+          <label>截止日期</label>
+          <input type="date" id="newTaskDueDate" class="form-input">
+        </div>
+        <div class="form-group">
+          <label>任务描述</label>
+          <textarea id="newTaskDescription" class="form-input textarea" placeholder="请输入任务描述（可选）"></textarea>
+        </div>
+        <div class="modal-actions" style="justify-content: flex-end; gap: 10px;">
+          <button class="btn" style="background: #e5e7eb;" onclick="closeAddTaskModal()">取消</button>
+          <button class="btn btn-primary" onclick="submitNewTask()">添加任务</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 添加 Idea 模态框 -->
+  <div class="modal" id="addIdeaModal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeAddIdeaModal()">&times;</span>
+      <h2>💡 添加新 Idea</h2>
+      <div class="modal-body">
+        <div class="idea-limit-warning" id="ideaLimitWarning" style="display: none;">
+          ⚠️ Idea 数量已达上限（<span id="currentIdeas">0</span>/<span id="maxIdeas">10</span>），请先删除一些旧 Idea 再添加新的
+        </div>
+        <div class="form-group">
+          <label>Idea 标题 *</label>
+          <input type="text" id="newIdeaTitle" class="form-input" placeholder="请输入 Idea 标题">
+        </div>
+        <div class="form-group">
+          <label>优先级</label>
+          <select id="newIdeaPriority" class="form-input">
+            <option value="high">🔴 高优先级</option>
+            <option value="medium" selected>🟡 中优先级</option>
+            <option value="low">🟢 低优先级</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Idea 描述</label>
+          <textarea id="newIdeaDescription" class="form-input textarea" placeholder="详细描述这个 Idea 的价值和实现思路（请慎重考虑是否合适）"></textarea>
+        </div>
+        <div class="modal-actions" style="justify-content: flex-end; gap: 10px;">
+          <button class="btn" style="background: #e5e7eb;" onclick="closeAddIdeaModal()">取消</button>
+          <button class="btn btn-idea" onclick="submitNewIdea()">添加 Idea</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 任务结果查看模态框 -->
+  <div class="modal" id="resultModal">
+    <div class="modal-content modal-content-large">
+      <span class="close-btn" onclick="closeResultModal()">&times;</span>
+      <h2 id="resultModalTitle">📝 任务结果总结</h2>
+      <div class="result-modal-body">
+        <div id="resultContent" class="result-content"></div>
+      </div>
+      <div class="modal-actions" style="justify-content: flex-end; margin-top: 20px;">
+        <button class="btn btn-primary" onclick="closeResultModal()">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 进度更新模态框 -->
+  <div class="modal" id="updateModal">
+    <div class="modal-content modal-content-large">
+      <span class="close-btn" onclick="closeUpdateModal()">&times;</span>
+      <h2 id="updateModalTitle">📝 任务进度更新</h2>
+      <div class="update-modal-body">
+        <!-- 更新历史 -->
+        <div class="updates-history" id="updatesHistory" style="margin-bottom: 20px;"></div>
+        
+        <!-- 添加新更新 -->
+        <div class="add-update-section" style="background: #f0f9ff; border: 1px solid #7dd3fc; border-radius: 8px; padding: 15px;">
+          <h3 style="margin: 0 0 10px 0; color: #0369a1; font-size: 1.1rem;">➕ 添加进度更新</h3>
+          <textarea id="newUpdateContent" class="form-input textarea" style="min-height: 100px;" placeholder="描述本次更新的进展、成果或遇到的问题..."></textarea>
+          <div style="margin-top: 10px; display: flex; gap: 10px; align-items: center;">
+            <select id="newUpdateStatus" class="form-input" style="width: auto;">
+              <option value="in-progress">🔄 进行中</option>
+              <option value="feedback-requested">⏳ 等待反馈</option>
+              <option value="review-requested">👀 请求审核</option>
+            </select>
+            <button class="btn btn-add-update" onclick="submitUpdate()" style="margin-top: 0;">添加更新</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions" style="justify-content: flex-end; margin-top: 20px;">
+        <button class="btn btn-primary" onclick="closeUpdateModal()">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=8"></script>
+</body>
+</html>

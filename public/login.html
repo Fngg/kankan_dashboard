@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 - Kankan Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .login-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    
+    .login-box {
+      background: white;
+      padding: 40px;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      width: 100%;
+      max-width: 400px;
+    }
+    
+    .login-box h1 {
+      text-align: center;
+      margin-bottom: 10px;
+      color: #333;
+    }
+    
+    .login-box .subtitle {
+      text-align: center;
+      color: #666;
+      margin-bottom: 30px;
+    }
+    
+    .login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    
+    .login-form input {
+      padding: 15px;
+      border: 2px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: border-color 0.3s;
+    }
+    
+    .login-form input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    
+    .login-form button {
+      padding: 15px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    .login-form button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+    
+    .login-form button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+    
+    .error-message {
+      background: #fee2e2;
+      color: #dc2626;
+      padding: 12px;
+      border-radius: 8px;
+      text-align: center;
+      display: none;
+    }
+    
+    .error-message.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <div class="login-box">
+      <h1>📋 Kankan Dashboard</h1>
+      <p class="subtitle">任务管理面板 - 登录</p>
+      
+      <div class="error-message" id="errorMessage"></div>
+      
+      <form class="login-form" id="loginForm">
+        <input type="password" id="tokenInput" placeholder="请输入访问令牌" required autofocus>
+        <button type="submit" id="loginBtn">登录</button>
+      </form>
+      
+      <p style="text-align: center; margin-top: 20px; color: #999; font-size: 0.9rem;">
+        提示：联系管理员获取访问令牌
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = window.location.origin;
+    
+    // 检查是否已登录
+    async function checkAuth() {
+      const sessionToken = localStorage.getItem('sessionToken');
+      if (sessionToken) {
+        try {
+          const response = await fetch(`${API_URL}/api/verify`, {
+            headers: { 'x-session-token': sessionToken }
+          });
+          const data = await response.json();
+          if (data.valid) {
+            window.location.href = '/';
+          }
+        } catch (e) {
+          console.error('验证失败:', e);
+        }
+      }
+    }
+    
+    // 登录
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const token = document.getElementById('tokenInput').value;
+      const loginBtn = document.getElementById('loginBtn');
+      const errorMessage = document.getElementById('errorMessage');
+      
+      loginBtn.disabled = true;
+      loginBtn.textContent = '登录中...';
+      errorMessage.classList.remove('show');
+      
+      try {
+        const response = await fetch(`${API_URL}/api/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok && data.success) {
+          localStorage.setItem('sessionToken', data.token);
+          window.location.href = '/';
+        } else {
+          errorMessage.textContent = data.error || '登录失败，请检查令牌';
+          errorMessage.classList.add('show');
+          loginBtn.disabled = false;
+          loginBtn.textContent = '登录';
+        }
+      } catch (error) {
+        errorMessage.textContent = '网络错误，请重试';
+        errorMessage.classList.add('show');
+        loginBtn.disabled = false;
+        loginBtn.textContent = '登录';
+      }
+    });
+    
+    // 页面加载时检查登录状态
+    checkAuth();
+  </script>
+</body>
+</html>
